@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klo-Liste</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b5bdb">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--line:#dfe3ea;--text:#1d2433;--muted:#6b7385;--ok:#2e9d5b;--prev:#f08c00;--now:#d6336c;--accent:#3b5bdb}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:700;font-size:1.25rem}
+select,input,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
+nav{display:flex;gap:4px;background:#eef1f5;padding:3px;border-radius:10px}
+nav button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font:inherit;cursor:pointer;color:var(--muted)}
+nav button.active{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sync{margin-left:auto;font:inherit;font-size:.88rem;border:1px solid var(--line);border-radius:20px;padding:5px 12px;background:#fff;cursor:pointer}
+.sync.ok{color:#2b8a3e;border-color:#b2f2bb;background:#ebfbee}
+.sync.off{color:#c92a2a;border-color:#ffc9c9;background:#fff5f5;font-weight:600}
+.sync.busy{color:var(--muted)}
+.classbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.cl-lbl{font-weight:600;color:var(--muted);margin-right:4px}
+.clsbtn{font:inherit;font-size:1.35rem;font-weight:700;min-width:72px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:#f8f9fb;color:var(--text);cursor:pointer}
+.clsbtn:hover{border-color:#bac8ff}
+.clsbtn.sel{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(59,91,219,.35)}
+#clock{font-variant-numeric:tabular-nums;color:var(--muted)}
+main{padding:14px 16px 40px;max-width:1400px;margin:0 auto}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{background:#fff;border-color:#f1aeb5;color:#c92a2a}
+.btn.warn{background:var(--prev);border-color:var(--prev);color:#fff}
+.daybar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.daybar .lbl{font-size:1.15rem;font-weight:600;min-width:260px;text-align:center}
+.hours{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;cursor:pointer;font:inherit;line-height:1.15;text-align:center}
+.chip small{display:block;color:var(--muted);font-size:.75rem}
+.chip.clock{border-color:var(--accent)}
+.chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.sel small{color:#dbe4ff}
+.layout{display:grid;grid-template-columns:1fr 370px;gap:16px;align-items:start}
+@media (max-width:950px){.layout{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.stu{position:relative;border:2px solid var(--line);border-left:9px solid var(--ok);border-radius:14px;padding:14px 12px;min-height:86px;text-align:left;font:inherit;font-size:1.15rem;background:#fff;cursor:pointer;color:var(--text);transition:transform .05s}
+.stu:active{transform:scale(.97)}
+.stu .nm{font-weight:600;display:block;padding-right:34px;word-break:break-word}
+.stu .info{display:block;font-size:.84rem;color:var(--muted);margin-top:5px}
+.stu .cnt{position:absolute;top:8px;right:9px;font-size:.78rem;background:#eef1f5;border-radius:10px;padding:2px 7px;color:var(--muted)}
+.stu.prev{background:#fff4e5;border-color:#ffd8a8;border-left-color:var(--prev)}
+.stu.prev .info{color:#b35c00;font-weight:600}
+.stu.now{background:#fdecf2;border-color:#f5c2d4;border-left-color:var(--now)}
+.stu.now .info{color:#a61e4d;font-weight:600}
+.stu.max{background:#f1f3f5;border-left-color:#868e96}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:.88rem}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.dayview h3{margin:0 0 10px;font-size:1.05rem}
+.hrow{border-top:1px solid #eef1f5;padding:8px 0;display:grid;grid-template-columns:84px 1fr;gap:8px;cursor:pointer}
+.hrow:first-of-type{border-top:0}
+.hrow.sel{background:#edf2ff;border-radius:8px;margin:0 -6px;padding:8px 6px}
+.hrow .hl{font-weight:600}
+.hrow .hl small{display:block;font-weight:400;color:var(--muted);font-size:.75rem}
+.entries{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.ent{background:#f1f3f5;border-radius:8px;padding:3px 4px 3px 8px;font-size:.92rem;display:inline-flex;align-items:center;gap:4px}
+.ent small{color:var(--muted)}
+.ent button{border:0;background:transparent;cursor:pointer;color:#adb5bd;font-size:1rem;padding:0 4px}
+.ent button:hover{color:#c92a2a}
+.empty{color:#adb5bd}
+.sum{margin-top:8px;color:var(--muted);font-size:.9rem}
+table{border-collapse:collapse;width:100%;background:#fff}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:center}
+th{background:#f8f9fb;font-weight:600}
+td.name{text-align:left;font-weight:600}
+td.hi{background:#fff4e5;color:#b35c00;font-weight:700}
+td .h{display:inline-block;background:#eef1f5;border-radius:6px;padding:1px 6px;margin:1px;font-size:.88rem}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.settings h3{margin:0 0 10px}
+.settings label{display:block;margin:10px 0 4px;font-weight:600;font-size:.92rem}
+.settings textarea{width:100%;min-height:300px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.trow{display:flex;gap:6px;align-items:center;margin:4px 0}
+.trow b{width:60px}
+.hint{color:var(--muted);font-size:.86rem;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:11px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:20;font-size:1rem}
+#toast button{background:transparent;color:#91a7ff;border:0;font:inherit;font-weight:700;cursor:pointer}
+#modal{position:fixed;inset:0;background:rgba(20,25,35,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+#modal .box{background:#fff;border-radius:16px;padding:22px;max-width:440px;width:100%;font-size:1.1rem;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#modalBtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+@media print{header,.daybar .btn,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🚻 Klo-Liste</div>
+  <nav>
+    <button data-view="main" class="active">Eintragen</button>
+    <button data-view="week">Woche</button>
+    <button data-view="settings">Einstellungen</button>
+  </nav>
+  <button id="sync" class="sync off" title="Verbindung zur gemeinsamen Datei">● nicht verbunden</button>
+  <div id="clock"></div>
+</header>
+
+<main>
+  <div class="classbar" id="classSel"></div>
+  <section id="view-main">
+    <div class="daybar">
+      <button class="btn" id="prevDay" title="Tag zurück">‹</button>
+      <div class="lbl" id="dayLabel"></div>
+      <button class="btn" id="nextDay" title="Tag vor">›</button>
+      <button class="btn" id="todayBtn">Heute / jetzt</button>
+    </div>
+    <div class="hours" id="hourChips"></div>
+    <div class="layout">
+      <div>
+        <div class="grid" id="studentGrid"></div>
+        <div class="legend">
+          <span style="--c:var(--ok)">darf gehen</span>
+          <span style="--c:var(--prev)">war schon in der Stunde davor</span>
+          <span style="--c:var(--now)">ist in dieser Stunde eingetragen</span>
+        </div>
+      </div>
+      <aside class="card dayview" id="dayView"></aside>
+    </div>
+  </section>
+
+  <section id="view-week" hidden>
+    <div class="daybar">
+      <button class="btn" id="prevWeek">‹</button>
+      <div class="lbl" id="weekLabel"></div>
+      <button class="btn" id="nextWeek">›</button>
+      <button class="btn" id="printWeek">Drucken</button>
+    </div>
+    <div id="weekTable"></div>
+    <p class="hint noprint">Zahlen in den Zellen = Unterrichtsstunden, in denen das Kind am Klo war. Orange = ab der eingestellten Anzahl pro Woche.</p>
+  </section>
+
+  <section id="view-settings" hidden>
+    <div class="settings" id="settingsBox"></div>
+  </section>
+</main>
+
+<div id="toast" hidden><span id="toastText"></span><button id="toastUndo">Rückgängig</button></div>
+<div id="modal" hidden><div class="box"><div id="modalText"></div><div id="modalBtns"></div></div></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<input type="file" id="listFile" accept=".xlsx,.xls,.ods,.csv,.docx,.txt" hidden>
+
+<script>
+const KEY = 'kloliste_v2';
+const OLD_TIMES = [["07:55","08:45"],["08:45","09:35"],["09:50","10:40"],["10:40","11:30"],["11:40","12:30"],["12:30","13:20"],["13:30","14:20"],["14:20","15:10"]];
+const DEFAULT_TIMES = [["07:45","08:35"],["08:35","09:25"],["09:40","10:30"],["10:30","11:20"],["11:35","12:25"],["12:25","13:15"],["13:20","14:10"],["14:10","15:00"],["15:00","15:50"]];
+const WD = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const WDS = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s,n) => { const d = parseYmd(s); d.setDate(d.getDate()+n); return ymd(d); };
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const toMin = t => { const [h,m] = (t||'0:0').split(':').map(Number); return h*60+m; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => ymd(new Date());
+
+/* ---------- Daten ----------
+   Lokal (pro Benutzer) wird eine Kopie gehalten. Die gemeinsame Datei auf dem Netzlaufwerk
+   ist die eigentliche Liste. Beim Speichern wird immer: Datei lesen -> zusammenführen -> schreiben. */
+const SCHOOL = {};   // keine Namen im Programm – Klassenlisten kommen per Import bzw. aus der gemeinsamen Datei
+// feste IDs, damit alle PCs dieselben Schüler-IDs haben
+const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const schoolClasses = () => Object.entries(SCHOOL).map(([k, names]) => ({ id: 'k-'+k, name: k, students: names.map(n => ({ id: 'k-'+k+'-'+slug(n), name: n })) }));
+const isDemo = d => !d || !d.classes || (d.classes.length === 1 && /\(Demo\)$/.test(d.classes[0].name));
+function initState(){
+  const classes = [{ id: 'demo', name: 'Noch keine Klasse (Demo)', students: [] }];
+  return { v:2, classes, cur: classes[0].id,
+    times: DEFAULT_TIMES.map(([s,e]) => ({ s, e })), entries: [], deleted: {}, cfgTs: 2,
+    keepDays: 'sy', seedSY: true, blockPrev: true, maxPerDay: 0, weekWarn: 5 };
+}
+function normalize(d){
+  d.entries = d.entries || []; d.deleted = d.deleted || {}; d.cfgTs = d.cfgTs || 0;
+  d.times = d.times && d.times.length ? d.times : DEFAULT_TIMES.map(([s,e]) => ({ s, e }));
+  if (JSON.stringify(d.times.map(t => [t.s, t.e])) === JSON.stringify(OLD_TIMES)) d.times = DEFAULT_TIMES.map(([s,e]) => ({ s, e }));  // alte geschätzte Zeiten ersetzen
+  if (d.keepDays == null) d.keepDays = 60; if (d.blockPrev == null) d.blockPrev = true;
+  if (d.maxPerDay == null) d.maxPerDay = 0; if (d.weekWarn == null) d.weekWarn = 5;
+  return d;
+}
+let canStore = true;
+function loadLocal(){
+  try {
+    const s = localStorage.getItem(KEY);
+    if (s){ const d = normalize(JSON.parse(s)); if (!isDemo(d)) return d; }
+  } catch(e){ canStore = false; }
+  return null;
+}
+function saveLocal(){ if (!canStore) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ canStore = false; } }
+let S = loadLocal() || initState();
+function seedSY(d, bump){ if (d.seedSY) return false; d.keepDays = 'sy'; d.seedSY = true; if (bump) d.cfgTs = Date.now(); return true; }
+function seedNew(d, bump){           // Klassen 4a/4b einmalig ergänzen (danach normal löschbar)
+  if (d.seed4) return false;
+  for (const c of schoolClasses()) if (['4a','4b'].includes(c.name) && !d.classes.some(x => x.name === c.name)) d.classes.push(c);
+  d.seed4 = true; if (bump) d.cfgTs = Date.now(); return true;
+}
+seedNew(S, false); seedSY(S, false); saveLocal();
+const cls = () => S.classes.find(c => c.id === S.cur) || S.classes[0];
+
+function save(){ saveLocal(); sync(true); }            // Einträge geändert
+function saveCfg(){ S.cfgTs = Date.now(); save(); }    // Einstellungen geändert
+
+function syStart(){ const d = new Date(); const y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-09-01`; }   // Schuljahr ab 1. September
+function cleanup(d){
+  const limit = d.keepDays === 'sy' ? syStart() : addDays(today(), -Number(d.keepDays || 60));
+  d.entries = d.entries.filter(e => e.d >= limit);
+  const tLimit = parseYmd(limit).getTime() - 14 * 864e5;
+  for (const k in d.deleted) if (d.deleted[k] < tLimit) delete d.deleted[k];
+  return d;
+}
+function merge(local, remote){
+  if (!remote) return cleanup(local);
+  remote = normalize(remote);
+  const deleted = { ...remote.deleted, ...local.deleted };
+  const map = new Map();
+  [...remote.entries, ...local.entries].forEach(e => { if (!deleted[e.id]) map.set(e.id, e); });
+  const cfg = isDemo(remote) && !isDemo(local) ? local : isDemo(local) && !isDemo(remote) ? remote : (local.cfgTs > remote.cfgTs) ? local : remote;
+  const out = { v:2, classes: cfg.classes, times: cfg.times, keepDays: cfg.keepDays, blockPrev: cfg.blockPrev,
+    maxPerDay: cfg.maxPerDay, weekWarn: cfg.weekWarn, cfgTs: cfg.cfgTs, seed4: cfg.seed4, seedSY: cfg.seedSY, deleted, entries: [...map.values()], cur: local.cur };
+  const ids = new Set(out.classes.map(c => c.id));
+  out.entries = out.entries.filter(e => ids.has(e.c));
+  if (!ids.has(out.cur)) out.cur = out.classes[0] && out.classes[0].id;
+  seedSY(out, true);                     // vor dem Aufräumen auf „Schuljahr“ umstellen
+  return cleanup(out);
+}
+const fileData = d => { const { cur, ...rest } = d; return rest; };
+
+/* ---------- Gemeinsame Datei (Netzlaufwerk) ---------- */
+const FS = 'showOpenFilePicker' in window;
+const FTYPES = [{ description: 'Klo-Liste Daten', accept: { 'application/json': ['.json'] } }];
+let fileHandle = null, connected = false, syncing = false, pendingPush = false, lastFileMod = 0, lastSync = null, syncErr = null;
+
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open('kloliste', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k){ const db = await idb(); return new Promise((res, rej) => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbSet(k, v){ const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('h','readwrite'); t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+
+async function readFile(){
+  const f = await fileHandle.getFile(); lastFileMod = f.lastModified;
+  const txt = (await f.text()).trim();
+  if (!txt) return null;
+  const d = JSON.parse(txt);                                    // kaputte Datei -> Fehler, es wird NICHT überschrieben
+  if (!Array.isArray(d.classes) || !Array.isArray(d.entries)) throw new Error('Datei ist keine Klo-Liste');
+  return d;
+}
+async function writeFile(d){
+  const w = await fileHandle.createWritable(); await w.write(JSON.stringify(fileData(d))); await w.close();
+  lastFileMod = (await fileHandle.getFile()).lastModified;
+}
+async function sync(push){
+  if (!connected){ setStatus(); return; }
+  if (syncing){ if (push) pendingPush = true; return; }
+  syncing = true; setStatus('busy');
+  try {
+    const remote = await readFile();
+    const before = JSON.stringify(remote ? fileData(normalize(remote)) : null);
+    S = merge(S, remote); if (seedNew(S, true)) push = true; if (seedSY(S, true)) push = true; saveLocal();
+    if (push || before !== JSON.stringify(fileData(S))) await writeFile(S);
+    lastSync = new Date(); syncErr = null;
+    if (view !== 'settings') render(); else renderClassSel();
+  } catch(e){
+    syncErr = e;
+    if (e && e.name === 'NotAllowedError'){ connected = false; }
+  } finally {
+    syncing = false; setStatus();
+    if (pendingPush){ pendingPush = false; sync(true); }
+  }
+}
+function setStatus(busy){
+  const b = $('#sync');
+  if (!connected){ b.className = 'sync off'; b.textContent = '● nicht verbunden – hier klicken'; return; }
+  if (syncErr){ b.className = 'sync off'; b.textContent = '● Speicherfehler – hier klicken'; return; }
+  if (busy){ b.className = 'sync busy'; b.textContent = '● speichert …'; return; }
+  b.className = 'sync ok'; b.textContent = `● gemeinsame Liste${lastSync ? ' · ' + hm(lastSync) : ''}`;
+}
+async function connectHandle(h, isNew){
+  const p = await h.requestPermission({ mode: 'readwrite' });
+  if (p !== 'granted'){ showToast('Ohne Erlaubnis kann nicht gespeichert werden.'); return false; }
+  fileHandle = h; connected = true; syncErr = null;
+  try { await idbSet('file', h); } catch(e){}
+  if (isNew && S.cfgTs <= 2) S.cfgTs = Date.now();
+  await sync(true);
+  if (!syncErr) showToast(`Verbunden mit „${h.name}“`);
+  else showSyncError();
+  return true;
+}
+async function pickExisting(){
+  try { const [h] = await showOpenFilePicker({ types: FTYPES, multiple: false }); await connectHandle(h, false); }
+  catch(e){ if (e.name !== 'AbortError') showToast('Datei konnte nicht geöffnet werden: ' + e.message); }
+}
+async function createNew(){
+  try { const h = await showSaveFilePicker({ suggestedName: 'klo-liste-daten.json', types: FTYPES }); await connectHandle(h, true); }
+  catch(e){ if (e.name !== 'AbortError') showToast('Datei konnte nicht angelegt werden: ' + e.message); }
+}
+function showSyncError(){
+  modal(`<b>Die gemeinsame Datei konnte nicht gespeichert werden.</b><br><br>${esc(syncErr && syncErr.message || '')}<br><br>
+    Deine Einträge sind auf diesem PC gemerkt und werden nachgeschickt, sobald es wieder klappt.`,
+    [{ label:'Nochmal versuchen', cls:'primary', fn: () => sync(true) }, { label:'Andere Datei wählen', fn: pickExisting }, { label:'Schließen' }]);
+}
+function showConnect(){
+  if (framed) return showFramed();
+  if (!FS){
+    return modal(`<b>Dieser Browser kann nicht in die gemeinsame Liste speichern.</b><br><br>Bitte die Seite mit <b>Microsoft Edge</b> oder <b>Google Chrome</b> öffnen.<br><br>Einträge hier gelten nur für diesen PC und diesen Benutzer.`,
+      [{ label:'Verstanden', cls:'primary' }]);
+  }
+  if (connected && syncErr) return showSyncError();
+  if (connected) return modal(`Verbunden mit <b>${esc(fileHandle.name)}</b>.${lastSync ? '<br>Zuletzt abgeglichen: ' + hm(lastSync) : ''}`,
+    [{ label:'Jetzt abgleichen', fn: () => sync(true) }, { label:'Andere Datei wählen', fn: pickExisting }, { label:'OK', cls:'primary' }]);
+  if (fileHandle){
+    return modal(`<b>Mit der gemeinsamen Klo-Liste verbinden</b><br><br>Klick auf „Verbinden“ und dann im Fenster des Browsers auf <b>„Erlauben“</b> bzw. „Änderungen speichern“.`,
+      [{ label:'Verbinden', cls:'primary', fn: () => connectHandle(fileHandle, false).catch(e => showToast(e.message)) },
+       { label:'Andere Datei wählen', fn: pickExisting }, { label:'Ohne Verbindung weiter', fn: () => showToast('Achtung: Einträge gelten vorerst nur für diesen PC.') }]);
+  }
+  modal(`<b>Gemeinsame Liste einrichten</b><br><br>Wähle die Datei <b>klo-liste-daten.json</b> auf dem Netzlaufwerk der Schule.<br><br>
+    Gibt es sie noch nicht (nur beim allerersten Mal), lege sie dort mit „Neue Datei anlegen“ an.`,
+    [{ label:'Datei auswählen', cls:'primary', fn: pickExisting }, { label:'Neue Datei anlegen', fn: createNew },
+     { label:'Später', fn: () => showToast('Achtung: Einträge gelten vorerst nur für diesen PC.') }]);
+}
+let framed = false; try { framed = window.self !== window.top; } catch(e){ framed = true; }
+function showFramed(){
+  modal(`<b>Die Klo-Liste ist hier nur eingebettet</b> (z. B. in Teams, SharePoint oder einer Vorschau).<br><br>So kann sie nicht in die gemeinsame Datei speichern.<br><br>Bitte direkt öffnen: im Windows-Explorer Rechtsklick auf <b>klo-liste.html → Öffnen mit → Microsoft Edge</b>.`,
+    [{ label:'In eigenem Fenster öffnen', cls:'primary', fn: () => { const w = window.open(location.href, '_blank'); if (!w) showToast('Ging nicht – bitte über den Explorer öffnen.'); } }, { label:'Schließen' }]);
+}
+async function startSync(){
+  setStatus();
+  if (framed) return showFramed();
+  if (!FS) return showConnect();
+  try { fileHandle = (await idbGet('file')) || null; } catch(e){ fileHandle = null; }
+  if (fileHandle){
+    try { if ((await fileHandle.queryPermission({ mode: 'readwrite' })) === 'granted'){ connected = true; return sync(true); } } catch(e){}
+  }
+  showConnect();
+}
+async function poll(){
+  if (!connected || syncing || !fileHandle) return;
+  try { const f = await fileHandle.getFile(); if (f.lastModified !== lastFileMod) sync(false); }
+  catch(e){ syncErr = e; setStatus(); }
+}
+setInterval(poll, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+$('#sync').onclick = showConnect;
+
+/* ---------- Stunde nach Uhrzeit ---------- */
+function clockHour(){
+  const t = S.times; if (!t.length) return 1;
+  const m = new Date().getHours()*60 + new Date().getMinutes();
+  for (let i = 0; i < t.length; i++){
+    if (m < toMin(t[i].e)) return i+1;          // vor/während der Stunde bzw. in der Pause davor
+  }
+  return t.length;                              // nach Schulschluss -> letzte Stunde
+}
+
+/* ---------- UI-Zustand ---------- */
+let view = 'main', viewDate = today(), selHour = clockHour(), autoHour = true, weekStart = null, lastToday = today();
+
+function render(){
+  renderClassSel();
+  if (view === 'main') renderMain();
+  if (view === 'week') renderWeek();
+  if (view === 'settings') renderSettings();
+}
+function renderClassSel(){
+  $('#classSel').innerHTML = '<span class="cl-lbl">Klasse:</span>' + S.classes.map(c => `<button class="clsbtn ${c.id===cls().id?'sel':''}" data-cls="${c.id}">${esc(c.name)}</button>`).join('');
+}
+function studentState(st, dayE){
+  const mine = dayE.filter(e => e.s === st.id);
+  const inH = mine.filter(e => e.h === selHour);
+  const inPrev = S.blockPrev ? mine.filter(e => e.h === selHour-1) : [];
+  return { mine, inH, inPrev };
+}
+function renderMain(){
+  const c = cls(), isToday = viewDate === today(), ch = clockHour();
+  const d = parseYmd(viewDate);
+  $('#dayLabel').textContent = `${WD[d.getDay()]}, ${d.toLocaleDateString('de-AT',{day:'numeric',month:'long',year:'numeric'})}${isToday?' (heute)':''}`;
+  $('#hourChips').innerHTML = S.times.map((t,i) =>
+    `<button class="chip ${i+1===selHour?'sel':''} ${isToday&&i+1===ch?'clock':''}" data-h="${i+1}">${i+1}. Stunde<small>${t.s}–${t.e}${isToday&&i+1===ch?' · jetzt':''}</small></button>`).join('');
+
+  const dayE = S.entries.filter(e => e.c === c.id && e.d === viewDate);
+  $('#studentGrid').innerHTML = c.students.map(st => {
+    const { mine, inH, inPrev } = studentState(st, dayE);
+    let k = 'ok', info = '';
+    if (inH.length){ k = 'now'; info = `✓ ${selHour}. Std. eingetragen${inH[0].t?' · '+inH[0].t:''}`; }
+    else if (inPrev.length){ k = 'prev'; info = `⛔ war ${selHour-1}. Std.${inPrev[0].t?' · '+inPrev[0].t:''}`; }
+    else if (S.maxPerDay && mine.length >= S.maxPerDay){ k = 'max'; info = `heute schon ${mine.length}×`; }
+    return `<button class="stu ${k}" data-id="${st.id}"><span class="nm">${esc(st.name)}</span><span class="info">${info||'&nbsp;'}</span>${mine.length?`<span class="cnt">${mine.length}×</span>`:''}</button>`;
+  }).join('') || '<p class="empty">Noch keine Schüler. Entweder oben rechts mit der gemeinsamen Datei verbinden – oder unter „Einstellungen“ eine Klassenliste importieren.</p>';
+
+  const nameOf = id => (c.students.find(s => s.id === id) || {name:'(gelöscht)'}).name;
+  let html = `<h3>Tagesübersicht · Klasse ${esc(c.name)}</h3>`;
+  S.times.forEach((t,i) => {
+    const h = i+1;
+    const list = dayE.filter(e => e.h === h).sort((a,b) => (a.t||'').localeCompare(b.t||''));
+    html += `<div class="hrow ${h===selHour?'sel':''}" data-h="${h}"><div class="hl">${h}. Std.<small>${t.s}–${t.e}</small></div><div class="entries">${
+      list.length ? list.map(e => `<span class="ent">${esc(nameOf(e.s))}${e.t?` <small>${e.t}</small>`:''}<button data-del="${e.id}" title="Eintrag löschen">×</button></span>`).join('') : '<span class="empty">—</span>'
+    }</div></div>`;
+  });
+  html += `<div class="sum">Heute gesamt: <b>${dayE.length}</b> Klogänge</div>`;
+  $('#dayView').innerHTML = html;
+}
+
+/* ---------- Eintragen ---------- */
+function tapStudent(id){
+  const c = cls(), st = c.students.find(s => s.id === id); if (!st) return;
+  const dayE = S.entries.filter(e => e.c === c.id && e.d === viewDate);
+  const { mine, inH, inPrev } = studentState(st, dayE);
+  const n = `<b>${esc(st.name)}</b>`;
+  if (inH.length){
+    const last = inH[inH.length-1];
+    return modal(`${n} ist in der ${selHour}. Stunde schon eingetragen${last.t?' ('+last.t+')':''}.`,
+      [{label:'Eintrag löschen', cls:'danger', fn:() => delEntry(last.id)}, {label:'Nochmal eintragen', fn:() => addEntry(id)}, {label:'Abbrechen', cls:'primary'}]);
+  }
+  if (inPrev.length){
+    return modal(`⛔ ${n} war schon in der <b>${selHour-1}. Stunde</b> am Klo${inPrev[0].t?' (um '+inPrev[0].t+')':''}.<br><br>Trotzdem gehen lassen?`,
+      [{label:'Trotzdem eintragen', cls:'warn', fn:() => addEntry(id)}, {label:'Nein', cls:'primary'}]);
+  }
+  if (S.maxPerDay && mine.length >= S.maxPerDay){
+    return modal(`${n} war heute schon <b>${mine.length}×</b> am Klo (Stunden: ${mine.map(e=>e.h).join(', ')}).<br><br>Trotzdem eintragen?`,
+      [{label:'Trotzdem eintragen', cls:'warn', fn:() => addEntry(id)}, {label:'Nein', cls:'primary'}]);
+  }
+  addEntry(id);
+}
+function addEntry(sid){
+  const c = cls(), st = c.students.find(s => s.id === sid);
+  const e = { id: uid(), c: c.id, s: sid, d: viewDate, h: selHour, t: viewDate === today() ? hm(new Date()) : null };
+  S.entries.push(e); render(); save();
+  if (!connected) showToast(`${st.name} eingetragen – ACHTUNG: nicht mit der gemeinsamen Liste verbunden!`, () => removeEntry(e.id));
+  else showToast(`${st.name} eingetragen (${selHour}. Stunde)`, () => removeEntry(e.id));
+}
+function removeEntry(id){ S.entries = S.entries.filter(x => x.id !== id); S.deleted[id] = Date.now(); render(); save(); }
+function delEntry(id){
+  const e = S.entries.find(x => x.id === id); if (!e) return;
+  removeEntry(id);
+  showToast('Eintrag gelöscht', () => { S.entries.push({ ...e, id: uid() }); render(); save(); });
+}
+
+/* ---------- Woche ---------- */
+function mondayOf(s){ const d = parseYmd(s); const wd = (d.getDay()+6)%7; d.setDate(d.getDate()-wd); return ymd(d); }
+function renderWeek(){
+  if (!weekStart) weekStart = mondayOf(viewDate);
+  const c = cls(), days = [0,1,2,3,4].map(i => addDays(weekStart, i));
+  const f = s => parseYmd(s).toLocaleDateString('de-AT',{day:'numeric',month:'numeric'});
+  $('#weekLabel').textContent = `${c.name} · Woche ${f(days[0])} – ${f(days[4])}`;
+  const wE = S.entries.filter(e => e.c === c.id && e.d >= days[0] && e.d <= days[4]);
+  let html = `<table><tr><th style="text-align:left">Name</th>${days.map(d => `<th>${WDS[parseYmd(d).getDay()]} ${f(d)}</th>`).join('')}<th>Summe</th></tr>`;
+  c.students.forEach(st => {
+    const mine = wE.filter(e => e.s === st.id);
+    const warn = S.weekWarn && mine.length >= S.weekWarn;
+    html += `<tr><td class="name">${esc(st.name)}</td>${days.map(d => {
+      const hs = mine.filter(e => e.d === d).sort((a,b) => a.h-b.h);
+      return `<td>${hs.map(e => `<span class="h" title="${e.t||''}">${e.h}.</span>`).join('')}</td>`;
+    }).join('')}<td class="${warn?'hi':''}">${mine.length||''}</td></tr>`;
+  });
+  html += `<tr><th style="text-align:left">Gesamt</th>${days.map(d => `<th>${wE.filter(e => e.d === d).length}</th>`).join('')}<th>${wE.length}</th></tr></table>`;
+  $('#weekTable').innerHTML = html;
+}
+
+/* ---------- Einstellungen ---------- */
+function renderSettings(){
+  const c = cls();
+  $('#settingsBox').innerHTML = `
+  <div class="card">
+    <h3>Klasse</h3>
+    <label>Name der Klasse</label><input id="cName" value="${esc(c.name)}" style="width:100%">
+    <label>Schülerinnen und Schüler (ein Name pro Zeile)</label>
+    <textarea id="cStudents">${esc(c.students.map(s => s.name).join('\n'))}</textarea>
+    <div class="hint">Importieren geht mit Excel (.xlsx), Word (.docx) oder CSV – die Datei wird nur hier am PC gelesen, nicht hochgeladen. Oder: Tipp: Namen einfach aus einer Liste hineinkopieren. Bestehende Einträge bleiben erhalten, solange der Name gleich bleibt. Änderungen gelten nach dem Speichern für alle PCs.</div>
+    <div class="row">
+      <button class="btn primary" id="saveClass">Speichern</button>
+      <button class="btn" id="sortClass">A–Z sortieren</button>
+      <button class="btn" id="newClass">+ Neue Klasse</button>
+      <button class="btn primary" id="importList">Klassenliste importieren</button>
+      <button class="btn danger" id="delClass">Klasse löschen</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Stundenzeiten</h3>
+    <div id="timesBox">${S.times.map((t,i) => `<div class="trow"><b>${i+1}. Std.</b><input type="time" data-ti="${i}" data-k="s" value="${t.s}"> – <input type="time" data-ti="${i}" data-k="e" value="${t.e}"></div>`).join('')}</div>
+    <div class="row"><button class="btn" id="addHour">+ Stunde</button><button class="btn" id="remHour">– letzte Stunde</button><button class="btn" id="resetTimes">Standard</button></div>
+    <div class="hint">Die App wählt die aktuelle Stunde automatisch nach der Uhrzeit. In der Pause gilt schon die nächste Stunde.</div>
+    <h3 style="margin-top:22px">Regeln</h3>
+    <label><input type="checkbox" id="blockPrev" ${S.blockPrev?'checked':''}> Warnen, wenn das Kind in der Stunde davor schon war</label>
+    <label>Warnen ab … Klogängen pro Tag <input type="number" id="maxPerDay" min="0" max="10" value="${S.maxPerDay}" style="width:70px"></label>
+    <div class="hint">0 = keine Tageswarnung.</div>
+    <label>Wochenübersicht orange ab … Klogängen <input type="number" id="weekWarn" min="0" max="40" value="${S.weekWarn}" style="width:70px"></label>
+  </div>
+  <div class="card">
+    <h3>Gemeinsame Datei</h3>
+    <div>${!FS ? '⚠ Dieser Browser unterstützt das nicht – bitte Edge oder Chrome verwenden.' :
+      fileHandle ? `Datei: <b>${esc(fileHandle.name)}</b> – ${connected && !syncErr ? 'verbunden ✓' : 'nicht verbunden'}` : 'Noch keine Datei gewählt.'}</div>
+    ${FS ? `<div class="row"><button class="btn primary" id="connBtn">Verbinden / abgleichen</button><button class="btn" id="pickBtn">Andere Datei wählen</button><button class="btn" id="newFileBtn">Neue Datei anlegen</button></div>` : ''}
+    <div class="hint">Alle Lehrkräfte wählen einmal dieselbe Datei auf dem Netzlaufwerk. Danach genügt beim Öffnen ein Klick auf „Verbinden“.</div>
+    <h3 style="margin-top:22px">Datenschutz &amp; Sicherung</h3>
+    <label>Einträge automatisch löschen nach</label>
+    <select id="keepDays"><option value="sy" ${S.keepDays==='sy'?'selected':''}>Schuljahresende (alles ab 1. September bleibt)</option>${[14,30,60,120,365].map(n => `<option value="${n}" ${Number(S.keepDays)===n?'selected':''}>${n} Tagen</option>`).join('')}</select>
+    <div class="hint">Die Daten liegen nur auf dem Schulnetzwerk (und als Kopie im Browser des jeweiligen Benutzers). Das Programm selbst wird aus dem Internet geladen, enthält aber keine Namen und schickt keine Daten weg.</div>
+    <div class="row">
+      <button class="btn" id="exportCsv">Liste als CSV (Excel)</button>
+      <button class="btn" id="exportJson">Sicherung speichern</button>
+      <button class="btn" id="importJson">Sicherung laden</button>
+    </div>
+    <div class="row"><button class="btn danger" id="wipe">Alle Einträge dieser Klasse löschen</button></div>
+  </div>`;
+}
+
+function saveClass(){
+  const c = cls();
+  c.name = $('#cName').value.trim() || c.name;
+  const names = $('#cStudents').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const pool = [...c.students];
+  c.students = names.map(n => {
+    const i = pool.findIndex(s => s.name === n);
+    if (i >= 0) return pool.splice(i,1)[0];
+    return { id: uid(), name: n };
+  });
+  saveCfg(); render(); showToast('Gespeichert');
+}
+
+function download(name, text, type){
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- Klassenliste importieren ---------- */
+function loadScript(src){ return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res();
+  const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Konnte ' + src + ' nicht laden')); document.head.appendChild(s); }); }
+const normTxt = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+const HEADER_RX = /^(nr\.?|nr\.?\s*name|name|vorname|nachname|familienname|klasse|schüler|schuelerinnen|schülerinnen|namensliste|klassenvorst|summe|gesamt|anzahl)/i;
+function cleanName(s){
+  s = normTxt(s).replace(/^\d+[.)]?\s+/, '');
+  if (!s || /\d/.test(s) || !/\p{L}/u.test(s) || s.length > 60 || s.split(' ').length > 5 || HEADER_RX.test(s)) return '';
+  return s;
+}
+function namesFromRows(rows){
+  rows = rows.map(r => (Array.isArray(r) ? r : [r]).map(c => normTxt(c).replace(/^\d+[.)]?\s+(?=\p{L})/u, '')));   // „1 Huber Anna“ → „Huber Anna“
+  let hi = -1, vi = -1, ni = -1, mi = -1;
+  for (let i = 0; i < Math.min(rows.length, 10); i++){
+    const r = rows[i].map(c => c.toLowerCase());
+    const v = r.findIndex(c => /^vorname/.test(c)), n = r.findIndex(c => /^(nach|familien|zu)name/.test(c));
+    const m = r.findIndex(c => /name$/.test(c) && !/^(vor|nach|familien|zu)name/.test(c));
+    if (v >= 0 && n >= 0){ hi = i; vi = v; ni = n; break; }
+    if (m >= 0){ hi = i; mi = m; break; }
+  }
+  const alpha = r => r.filter(c => c && /\p{L}/u.test(c) && !/\d/.test(c));
+  const body = rows.slice(hi + 1).filter(r => alpha(r).length);
+  const twoCol = body.length && body.filter(r => { const a = alpha(r); return a.length >= 2 && !/\s/.test(a[0]) && !/\s/.test(a[1]); }).length / body.length > 0.6;
+  const out = [];
+  for (const r of body){
+    let s;
+    if (vi >= 0) s = `${r[vi] || ''} ${r[ni] || ''}`;
+    else if (mi >= 0) s = r[mi];
+    else { const a = alpha(r); s = twoCol ? `${a[0]} ${a[1]}` : a[0]; }
+    s = cleanName(s); if (s && !out.includes(s)) out.push(s);
+  }
+  return out;
+}
+async function readNameFile(file){
+  const ext = file.name.split('.').pop().toLowerCase();
+  let rows = [], extra = '';
+  if (['xlsx','xls','ods','csv'].includes(ext)){
+    await loadScript('vendor/xlsx.full.min.js');
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+  } else if (ext === 'docx'){
+    await loadScript('vendor/mammoth.browser.min.js');
+    const r = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+    const doc = new DOMParser().parseFromString(r.value, 'text/html');
+    extra = [...doc.querySelectorAll('p,h1,h2,h3')].slice(0, 6).map(p => p.textContent).join(' ');
+    const trs = [...doc.querySelectorAll('tr')];
+    rows = trs.length ? trs.map(tr => [...tr.children].map(td => td.textContent)) : [...doc.querySelectorAll('p,li')].map(p => [p.textContent]);
+  } else {
+    rows = (await file.text()).split(/\r?\n/).map(l => l.split(/[;\t]/));
+  }
+  const m = (file.name + ' ' + extra + ' ' + rows.slice(0, 6).flat().join(' ')).match(/\b([1-9])\s?([a-zA-Z])\b/);
+  return { names: namesFromRows(rows), klasse: m ? (m[1] + m[2].toLowerCase()) : '' };
+}
+const sortFirst = list => list.slice().sort((a, b) => a.localeCompare(b, 'de'));
+function showImport(names, klasse){
+  modal(`<b>Klassenliste importieren</b> – <span id="impCount">${names.length}</span> Namen erkannt<br>
+    <label style="display:block;margin:12px 0 4px;font-size:.92rem;font-weight:600">Klasse</label>
+    <input id="impClass" value="${esc(klasse)}" placeholder="z. B. 4a" style="width:100%">
+    <label style="display:block;margin:12px 0 4px;font-size:.92rem;font-weight:600">Namen (einer pro Zeile – hier noch ausbessern möglich)</label>
+    <textarea id="impNames" style="width:100%;min-height:260px">${esc(names.join('\n'))}</textarea>
+    <div class="row"><button class="btn" id="impFlip" type="button">Nachname ↔ Vorname drehen</button><button class="btn" id="impSort" type="button">nach Vornamen sortieren</button></div>
+    <div class="hint">Stehen die Namen als „Nachname Vorname“ da, einmal auf „drehen“ tippen. Gibt es die Klasse schon, wird ihre Namensliste ersetzt – Einträge bleiben bei gleich geschriebenen Namen erhalten.</div>`,
+    [{ label: 'Übernehmen', cls: 'primary', fn: applyImport }, { label: 'Abbrechen' }]);
+}
+function impLines(){ return $('#impNames').value.split('\n').map(normTxt).filter(Boolean); }
+function applyImport(){
+  const name = normTxt($('#impClass').value), names = impLines();
+  if (!name || !names.length) return showToast('Bitte Klasse und mindestens einen Namen angeben.');
+  let c = S.classes.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!c && S.classes.length === 1 && S.classes[0].id === 'demo'){ c = S.classes[0]; c.id = uid(); }
+  if (!c){ c = { id: uid(), name, students: [] }; S.classes.push(c); }
+  c.name = name;
+  const pool = [...c.students];
+  c.students = names.map(n => { const i = pool.findIndex(s => s.name === n); return i >= 0 ? pool.splice(i, 1)[0] : { id: uid(), name: n }; });
+  S.classes.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  S.cur = c.id; saveCfg(); render(); showToast(`Klasse ${name}: ${names.length} Namen übernommen`);
+}
+$('#listFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const r = await readNameFile(f);
+    if (!r.names.length) return showToast('In dieser Datei wurden keine Namen gefunden.');
+    showImport(sortFirst(r.names), r.klasse);
+  } catch(err){ showToast('Datei konnte nicht gelesen werden: ' + err.message); }
+};
+
+/* ---------- Toast & Dialog ---------- */
+let toastTimer = null, undoFn = null;
+function showToast(text, undo){
+  $('#toastText').textContent = text; undoFn = undo || null;
+  $('#toastUndo').hidden = !undo; $('#toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; undoFn = null; }, 5000);
+}
+$('#toastUndo').onclick = () => { if (undoFn) undoFn(); undoFn = null; $('#toast').hidden = true; };
+function modal(html, btns){
+  $('#modalText').innerHTML = html;
+  const box = $('#modalBtns'); box.innerHTML = '';
+  btns.forEach(b => { const el = document.createElement('button'); el.className = 'btn ' + (b.cls||''); el.textContent = b.label;
+    el.onclick = () => { $('#modal').hidden = true; if (b.fn) b.fn(); }; box.appendChild(el); });
+  $('#modal').hidden = false;
+}
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').hidden = true; });
+
+/* ---------- Events ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  view = b.dataset.view;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  ['main','week','settings'].forEach(v => $('#view-'+v).hidden = v !== view);
+  if (view === 'week') weekStart = mondayOf(viewDate);
+  render();
+});
+$('#classSel').onclick = e => { const b = e.target.closest('[data-cls]'); if (!b) return; S.cur = b.dataset.cls; saveLocal(); render(); };
+$('#prevDay').onclick = () => { viewDate = addDays(viewDate,-1); autoHour = false; render(); };
+$('#nextDay').onclick = () => { viewDate = addDays(viewDate, 1); autoHour = false; render(); };
+$('#todayBtn').onclick = () => { viewDate = today(); selHour = clockHour(); autoHour = true; render(); };
+$('#prevWeek').onclick = () => { weekStart = addDays(weekStart,-7); renderWeek(); };
+$('#nextWeek').onclick = () => { weekStart = addDays(weekStart, 7); renderWeek(); };
+$('#printWeek').onclick = () => window.print();
+
+document.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del){ e.stopPropagation(); return delEntry(del.dataset.del); }
+  const stu = e.target.closest('.stu');
+  if (stu) return tapStudent(stu.dataset.id);
+  const h = e.target.closest('.chip[data-h], .hrow[data-h]');
+  if (h){ selHour = Number(h.dataset.h); autoHour = viewDate === today() && selHour === clockHour(); return render(); }
+  const id = e.target.id;
+  if (id === 'saveClass') saveClass();
+  if (id === 'importList') $('#listFile').click();
+  if (id === 'impFlip'){ const t = $('#impNames'); t.value = sortFirst(impLines().map(l => { const w = l.split(' '); return w.length > 1 ? [...w.slice(1), w[0]].join(' ') : l; })).join('\n'); }
+  if (id === 'impSort'){ const t = $('#impNames'); t.value = sortFirst(impLines()).join('\n'); }
+  if (id === 'sortClass'){ const t = $('#cStudents'); t.value = t.value.split('\n').map(s=>s.trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'de')).join('\n'); }
+  if (id === 'newClass'){ const c = { id: uid(), name: 'Neue Klasse', students: [] }; S.classes.push(c); S.cur = c.id; saveCfg(); render(); }
+  if (id === 'delClass'){
+    if (S.classes.length < 2) return showToast('Die letzte Klasse kann nicht gelöscht werden.');
+    const c = cls();
+    modal(`Klasse <b>${esc(c.name)}</b> mit allen Einträgen löschen – für alle PCs?`, [{label:'Löschen', cls:'danger', fn:() => {
+      S.entries.filter(x => x.c === c.id).forEach(x => S.deleted[x.id] = Date.now());
+      S.entries = S.entries.filter(x => x.c !== c.id); S.classes = S.classes.filter(x => x.id !== c.id); S.cur = S.classes[0].id; saveCfg(); render(); }}, {label:'Abbrechen', cls:'primary'}]);
+  }
+  if (id === 'addHour'){ const last = S.times[S.times.length-1]; const m = last ? toMin(last.e) : 480;
+    const f = x => `${pad(Math.floor(x/60)%24)}:${pad(x%60)}`; S.times.push({ s: f(m), e: f(m+50) }); saveCfg(); render(); }
+  if (id === 'remHour'){ if (S.times.length > 1){ S.times.pop(); selHour = Math.min(selHour, S.times.length); saveCfg(); render(); } }
+  if (id === 'resetTimes'){ S.times = DEFAULT_TIMES.map(([s,e]) => ({ s, e })); saveCfg(); render(); }
+  if (id === 'connBtn') (connected ? sync(true).then(() => { if (syncErr) showSyncError(); else showToast('Abgeglichen'); render(); }) : (fileHandle ? connectHandle(fileHandle, false).then(render) : showConnect()));
+  if (id === 'pickBtn') pickExisting().then(render);
+  if (id === 'newFileBtn') createNew().then(render);
+  if (id === 'exportCsv'){
+    const c = cls(), nameOf = sid => (c.students.find(s => s.id === sid) || {name:'(gelöscht)'}).name;
+    const rows = S.entries.filter(x => x.c === c.id).sort((a,b) => (a.d+pad(a.h)+(a.t||'')).localeCompare(b.d+pad(b.h)+(b.t||'')))
+      .map(x => [x.d.split('-').reverse().join('.'), WD[parseYmd(x.d).getDay()], x.h, x.t||'', c.name, nameOf(x.s)].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';'));
+    download(`Klo-Liste_${c.name.replace(/[^\w-]+/g,'_')}.csv`, '﻿Datum;Wochentag;Stunde;Uhrzeit;Klasse;Name\n' + rows.join('\n'), 'text/csv;charset=utf-8');
+  }
+  if (id === 'exportJson') download(`Klo-Liste_Sicherung_${today()}.json`, JSON.stringify(fileData(S)), 'application/json');
+  if (id === 'importJson') $('#importFile').click();
+  if (id === 'wipe'){ const c = cls(); modal(`Wirklich <b>alle Einträge</b> der Klasse ${esc(c.name)} löschen – für alle PCs? Das kann nicht rückgängig gemacht werden.`,
+    [{label:'Alles löschen', cls:'danger', fn:() => { S.entries.filter(x => x.c === c.id).forEach(x => S.deleted[x.id] = Date.now());
+      S.entries = S.entries.filter(x => x.c !== c.id); render(); save(); showToast('Einträge gelöscht'); }}, {label:'Abbrechen', cls:'primary'}]); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.ti !== undefined){ S.times[Number(t.dataset.ti)][t.dataset.k] = t.value; saveCfg(); }
+  if (t.id === 'blockPrev'){ S.blockPrev = t.checked; saveCfg(); }
+  if (t.id === 'maxPerDay'){ S.maxPerDay = Math.max(0, Number(t.value)||0); saveCfg(); }
+  if (t.id === 'weekWarn'){ S.weekWarn = Math.max(0, Number(t.value)||0); saveCfg(); }
+  if (t.id === 'keepDays'){ S.keepDays = t.value === 'sy' ? 'sy' : Number(t.value); cleanup(S); saveCfg(); }
+});
+$('#importFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.classes) || !Array.isArray(d.entries)) throw 0;
+      modal('Sicherung laden? Die Einträge der Sicherung werden zur Liste hinzugefügt, die Einstellungen (Klassen, Stunden) übernommen.', [{label:'Laden', cls:'warn', fn:() => {
+        const n = normalize(d); n.cfgTs = Date.now(); n.cur = S.cur;
+        S = merge(n, fileData(S)); S.cfgTs = Date.now(); save(); render(); showToast('Sicherung geladen'); }}, {label:'Abbrechen', cls:'primary'}]);
+    } catch(err){ showToast('Diese Datei ist keine gültige Sicherung.'); }
+    e.target.value = '';
+  };
+  r.readAsText(f);
+};
+
+/* ---------- Uhr ---------- */
+function tick(){
+  const now = new Date();
+  $('#clock').textContent = `${WDS[now.getDay()]} ${now.toLocaleDateString('de-AT')} · ${hm(now)}`;
+  const t = today();
+  if (t !== lastToday){ if (viewDate === lastToday) viewDate = t; lastToday = t; cleanup(S); if (view === 'main') render(); }
+  if (autoHour && viewDate === t && view === 'main'){ const h = clockHour(); if (h !== selHour){ selHour = h; render(); } }
+}
+setInterval(tick, 20000);
+cleanup(S); tick(); render(); startSync();
+
+/* ---------- App (PWA) ---------- */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
